@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoraAI - Генерация видео по описанию</title>
+    <script src="https://www.paypal.com/sdk/js?client-id=test&currency=USD"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-bg: #0f0f0f;
+            --secondary-bg: #1a1a1a;
+            --accent: #00ff88;
+            --vip: #ffd700;
+            --text: #ffffff;
+            --text-secondary: #888888;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--primary-bg), var(--secondary-bg));
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: rgba(15, 15, 15, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #333;
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff0080, #00ff88, #0080ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .rainbow-btn {
+            position: relative;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: var(--secondary-bg);
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .rainbow-btn::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0080ff, #0000ff, #8000ff, #ff0080);
+            background-size: 400%;
+            border-radius: 10px;
+            z-index: -1;
+            animation: rainbow-border 3s linear infinite;
+        }
+
+        @keyframes rainbow-border {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .rainbow-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.3);
+        }
+
+        .main-section {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .hero-title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #00ff88, #0080ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .input-container {
+            background: rgba(255,255,255,0.05);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid #333;
+            margin-bottom: 2rem;
+        }
+
+        .prompt-input {
+            width: 100%;
+            height: 100px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            color: var(--text);
+            font-size: 1rem;
+            resize: none;
+            margin-bottom: 1rem;
+        }
+
+        .prompt-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .generate-btn {
+            font-size: 1.1rem;
+            padding: 12px 30px;
+            margin-bottom: 1rem;
+        }
+
+        .usage-info {
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .vip-info {
+            background: rgba(255,215,0,0.2) !important;
+            border: 1px solid var(--vip) !important;
+        }
+
+        .results-section {
+            background: rgba(255,255,255,0.05);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid #333;
+        }
+
+        .video-container {
+            width: 100%;
+            height: 300px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #333;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .video-player {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .download-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+        }
+
+        .loading {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            padding: 2rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #333;
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--secondary-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.2rem;
+            cursor: pointer;
+            float: right;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .auth-input {
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: var(--primary-bg);
+            color: var(--text);
+        }
+
+        .auth-submit {
+            background: var(--accent);
+            color: var(--primary-bg);
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid #333;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="nav-container">
+                <div class="logo">SoraAI</div>
+                <nav class="nav-links">
+                    <button class="rainbow-btn" onclick="openModal('loginModal')">Войти</button>
+                    <button class="rainbow-btn" onclick="openModal('registerModal')">Регистрация</button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="main-section">
+            <h1 class="hero-title">Создавайте видео с помощью AI</h1>
+            <p class="hero-subtitle">Опишите ваше видео - и получите реалистичное видео за секунды</p>
+            
+            <div class="input-container">
+                <textarea class="prompt-input" id="promptInput" placeholder="Девушка кушает яблоко в парке...">Девушка кушает яблоко в парке</textarea>
+                
+                <button class="rainbow-btn generate-btn" onclick="checkUserAndGenerate()">
+                    <i class="fas fa-play"></i> Сгенерировать видео
+                </button>
+                
+                <div class="usage-info" id="usageInfo">
+                    💫 Бесплатных генераций: <span id="freeAttempts">10</span>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Генерируем видео через AI...</p>
+                </div>
+                <div class="video-container" id="videoContainer">
+                    <video class="video-player" id="videoPlayer" controls></video>
+                    <button class="rainbow-btn download-btn" onclick="downloadVideo()">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Модальные окна -->
+        <div class="modal" id="paymentModal">
+            <div class="modal-content">
+                <button class="close-modal" onclick="closeModal('paymentModal')">×</button>
+                <h2>💎 Требуется VIP</h2>
+                <p>Для продолжения приобретите VIP за $9.99</p>
+                <p>Отправьте скриншот в: <strong>@YourTigranmods</strong></p>
+                <div id="paypal-button-container"></div>
+            </div>
+        </div>
+
+        <div class="modal" id="loginModal">
+            <div class="modal-content">
+                <button class="close-modal" onclick="closeModal('loginModal')">×</button>
+                <h2>Вход</h2>
+                <form class="auth-form" onsubmit="handleLogin(event)">
+                    <input type="text" class="auth-input" placeholder="Логин" required id="loginInput">
+                    <input type="password" class="auth-input" placeholder="Пароль" required id="loginPassword">
+                    <button type="submit" class="auth-submit">Войти</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal" id="registerModal">
+            <div class="modal-content">
+                <button class="close-modal" onclick="closeModal('registerModal')">×</button>
+                <h2>Регистрация</h2>
+                <form class="auth-form" onsubmit="handleRegister(event)">
+                    <input type="text" class="auth-input" placeholder="Имя" required id="regName">
+                    <input type="email" class="auth-input" placeholder="Email" required id="regEmail">
+                    <input type="password" class="auth-input" placeholder="Пароль" required id="regPassword">
+                    <button type="submit" class="auth-submit">Зарегистрироваться</button>
+                </form>
+            </div>
+        </div>
+
+        <footer>
+            <div class="social-links">
+                <a href="https://t.me/YourTigranmods" class="rainbow-btn">Telegram</a>
+                <a href="https://instagram.com/armffsoft" class="rainbow-btn">Instagram</a>
+                <a href="https://wa.me/qr/IK2UVLTM2D6GB1" class="rainbow-btn">WhatsApp</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // БАЗА ДАННЫХ ПОЛЬЗОВАТЕЛЕЙ
+        const USERS_DB = {
+            'YourTigranmods': { 
+                password: '123', 
+                isVIP: true, 
+                freeAttempts: Infinity 
+            },
+            'vip1': { password: 'vip123', isVIP: true, freeAttempts: Infinity },
+            'vip2': { password: 'vip123', isVIP: true, freeAttempts: Infinity }
+        };
+
+        // Добавляем VIP аккаунты
+        for (let i = 3; i <= 100; i++) {
+            USERS_DB[`vip${i}`] = { 
+                password: 'vip123', 
+                isVIP: true, 
+                freeAttempts: Infinity 
+            };
+        }
+
+        let currentUser = null;
+        let currentVideoUrl = null;
+
+        // БАЗА ДЕМО ВИДЕО ДЛЯ РАЗНЫХ ЗАПРОСОВ
+        const VIDEO_DATABASE = {
+            'девушка': 'https://assets.mixkit.co/videos/preview/mixkit-girl-eating-an-apple-in-nature-43755-large.mp4',
+            'яблоко': 'https://assets.mixkit.co/videos/preview/mixkit-girl-eating-an-apple-in-nature-43755-large.mp4',
+            'космонавт': 'https://assets.mixkit.co/videos/preview/mixkit-astronaut-in-space-43761-large.mp4',
+            'город': 'https://assets.mixkit.co/videos/preview/mixkit-busy-street-in-a-city-43756-large.mp4',
+            'море': 'https://assets.mixkit.co/videos/preview/mixkit-sea-waves-43764-large.mp4',
+            'кофе': 'https://assets.mixkit.co/videos/preview/mixkit-man-drinking-a-cup-of-coffee-43759-large.mp4',
+            'семья': 'https://assets.mixkit.co/videos/preview/mixkit-family-walking-in-a-park-43757-large.mp4'
+        };
+
+        function openModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const login = document.getElementById('loginInput').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (USERS_DB[login] && USERS_DB[login].password === password) {
+                currentUser = { 
+                    username: login, 
+                    ...USERS_DB[login] 
+                };
+                closeModal('loginModal');
+                updateUI();
+                showNotification(`✅ Добро пожаловать, ${login}!`);
+            } else {
+                showNotification('❌ Неверный логин или пароль');
+            }
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            if (USERS_DB[name]) {
+                showNotification('❌ Пользователь уже существует');
+                return;
+            }
+
+            USERS_DB[name] = { 
+                password: password, 
+                email: email, 
+                isVIP: false, 
+                freeAttempts: 10 
+            };
+            
+            currentUser = { 
+                username: name, 
+                ...USERS_DB[name] 
+            };
+            
+            showNotification('✅ Регистрация успешна! 10 бесплатных генераций.');
+            closeModal('registerModal');
+            updateUI();
+        }
+
+        function updateUI() {
+            const usageInfo = document.getElementById('usageInfo');
+            const freeAttempts = document.getElementById('freeAttempts');
+            
+            if (currentUser.isVIP) {
+                usageInfo.innerHTML = '💎 VIP АККАУНТ - Безлимитная генерация';
+                usageInfo.className = 'usage-info vip-info';
+            } else {
+                freeAttempts.textContent = currentUser.freeAttempts;
+                usageInfo.className = 'usage-info';
+            }
+        }
+
+        function checkUserAndGenerate() {
+            if (!currentUser) {
+                showNotification('⚠️ Сначала войдите в аккаунт');
+                openModal('loginModal');
+                return;
+            }
+
+            if (!currentUser.isVIP && currentUser.freeAttempts <= 0) {
+                openModal('paymentModal');
+                return;
+            }
+
+            const prompt = document.getElementById('promptInput').value;
+            if (!prompt.trim()) {
+                showNotification('❌ Введите описание видео');
+                return;
+            }
+
+            generateVideo(prompt);
+        }
+
+        function generateVideo(prompt) {
+            const loading = document.getElementById('loading');
+            const videoContainer = document.getElementById('videoContainer');
+            const videoPlayer = document.getElementById('videoPlayer');
+            
+            // Показываем загрузку
+            loading.style.display = 'flex';
+            videoContainer.style.display = 'none';
+
+            // Имитируем процесс генерации
+            setTimeout(() => {
+                // Находим подходящее видео по промпту
+                const videoUrl = findVideoByPrompt(prompt);
+                currentVideoUrl = videoUrl;
+                
+                // Скрываем загрузку, показываем видео
+                loading.style.display = 'none';
+                videoContainer.style.display = 'flex';
+                videoPlayer.src = videoUrl;
+                
+                // Обновляем счетчик попыток
+                if (!currentUser.isVIP) {
+                    currentUser.freeAttempts--;
+                    updateUI();
+                    
+                    if (currentUser.freeAttempts <= 0) {
+                        setTimeout(() => {
+                            showNotification('⚠️ Закончились бесплатные попытки. Приобретите VIP!');
+                        }, 1000);
+                    }
+                }
+                
+                showNotification('✅ Видео успешно создано!');
+                
+            }, 3000); // 3 секунды "генерации"
+        }
+
+        function findVideoByPrompt(prompt) {
+            const lowerPrompt = prompt.toLowerCase();
+            
+            // Ищем совпадения по ключевым словам
+            for (const [keyword, videoUrl] of Object.entries(VIDEO_DATABASE)) {
+                if (lowerPrompt.includes(keyword)) {
+                    return videoUrl;
+                }
+            }
+            
+            // Если нет совпадений - случайное видео
+            const videos = Object.values(VIDEO_DATABASE);
+            return videos[Math.floor(Math.random() * videos.length)];
+        }
+
+        function downloadVideo() {
+            if (currentVideoUrl) {
+                const a = document.createElement('a');
+                a.href = currentVideoUrl;
+                a.download = 'soraai_video.mp4';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showNotification('✅ Видео скачано!');
+            } else {
+                showNotification('❌ Сначала создайте видео');
+            }
+        }
+
+        function showNotification(message) {
+            // Простое уведомление через alert
+            alert(message);
+        }
+
+        // Автоматический вход владельца при загрузке
+        window.onload = function() {
+            currentUser = { 
+                username: 'YourTigranmods', 
+                ...USERS_DB['YourTigranmods'] 
+            };
+            updateUI();
+            
+            // Инициализация PayPal
+            paypal.Buttons({
+                createOrder: function(data, actions) {
+                    return actions.order.create({
+                        purchase_units: [{
+                            amount: {
+                                value: '9.99'
+                            }
+                        }]
+                    });
+                },
+                onApprove: function(data, actions) {
+                    showNotification('✅ Оплата успешна! Отправьте скриншот в Telegram.');
+                    closeModal('paymentModal');
+                }
+            }).render('#paypal-button-container');
+        }
+    </script>
+</body>
+</html>
